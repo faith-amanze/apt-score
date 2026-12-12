@@ -2,14 +2,14 @@
 Train AptScore for ONE country.
 
 Examples:
-  python src/train.py --country nigeria --target account
-  python src/train.py --country nigeria --target repaid_on_time --data data/nigeria/pilot_lagos_200.csv
+  py src/train.py --country nigeria --target account --data data/nigeria/Findex_Microdata_2025_updateNigeria.csv
+  py src/train.py --country nigeria --target repaid_on_time --data data/nigeria/pilot_lagos_200.csv
 
 Targets:
   account         -> inclusion model (Findex / survey, proves method in new country)
   repaid_on_time  -> repayment model (pilot data, what lenders pay for)
 """
-import argparse, json
+import argparse
 from pathlib import Path
 import pandas as pd
 import joblib
@@ -36,12 +36,6 @@ def main():
     df = add_derived_features(df)
 
     if args.target == "account":
-        # Map common Findex column names to our names — adjust after you inspect CSV
-        rename = {
-            "account": "account", "account_t_d": "account",
-            "female": "female", "age": "age",
-        }
-        df = df.rename(columns={k: v for k, v in rename.items() if k in df.columns})
         features = [f for f in INCLUSION_FEATURES if f in df.columns and f != "account"]
     else:
         features = [f for f in REPAYMENT_FEATURES if f in df.columns]
@@ -65,13 +59,14 @@ def main():
     rf.fit(X_train, y_train)
     print(f"Random Forest ROC-AUC (comparison): {roc_auc_score(y_test, rf.predict_proba(X_test)[:, 1]):.3f}")
 
-    # Fairness check — do NOT skip this
-    if "female" in df.columns:
-        for label, mask in [("female", X_test["female"] == 1), ("male", X_test["female"] == 0)]:
+    # Fairness check — FIXED: use df rows that match X_test, not X_test itself
+    test_df = df.loc[X_test.index]
+    if "female" in test_df.columns:
+        for label, mask in [("female", test_df["female"] == 1), ("male", test_df["female"] == 0)]:
             if mask.sum() > 20:
                 print(f"Fairness {label}: ROC-AUC {roc_auc_score(y_test[mask], prob[mask]):.3f} (n={mask.sum()})")
-    if "rural" in df.columns:
-        for label, mask in [("rural", X_test["rural"] == 1), ("urban", X_test["rural"] == 0)]:
+    if "rural" in test_df.columns:
+        for label, mask in [("rural", test_df["rural"] == 1), ("urban", test_df["rural"] == 0)]:
             if mask.sum() > 20:
                 print(f"Fairness {label}: ROC-AUC {roc_auc_score(y_test[mask], prob[mask]):.3f} (n={mask.sum()})")
 
