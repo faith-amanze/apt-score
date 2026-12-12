@@ -1,0 +1,1 @@
+Same structure as data/nigeria/. Add findex_2025_ghana.csv when you scale.
