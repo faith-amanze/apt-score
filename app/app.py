@@ -4,6 +4,33 @@ st.set_page_config(page_title="AptScore", page_icon="💳")
 st.title("AptScore — Turn your hustle into a credit score")
 st.caption("SDG 8: Decent Work & Economic Growth • Nigeria pilot • Real model: Findex 2025 Nigeria, ROC-AUC 0.982")
 
+# Friendly names for the raw Findex columns
+FRIENDLY = {
+    "anydigpayment": "Uses digital payments",
+    "internet_use": "Uses internet",
+    "internet": "Uses internet",
+    "urbanicity": "Lives in urban area",
+    "saved": "Saved money last year",
+    "borrowed": "Borrowed money last year",
+    "receive_wages": "Receives wages / salary",
+    "wages": "Receives wages / salary",
+    "receive_transfers": "Receives transfers / family money",
+    "transfers": "Receives transfers / family money",
+    "educ": "Education level",
+    "inc_q": "Income group",
+    "age": "Age",
+    "female": "Gender",
+    "emp_in": "Works / runs a business",
+}
+
+def friendly_reason(r):
+    # r looks like "anydigpayment helps your score"
+    # or "anydigpayment lowers your score"
+    for key, label in FRIENDLY.items():
+        if r.startswith(key):
+            return r.replace(key, label, 1)
+    return r
+
 country = st.selectbox("Country", ["nigeria"])
 st.subheader("1. Tell us about you")
 
@@ -54,7 +81,7 @@ if st.button("Get my AptScore", type="primary"):
         st.write(result["band"])
         st.write("**Top 3 reasons (from the real model):**")
         for i, r in enumerate(result["top_3_reasons"], 1):
-            st.write(f"{i}. {r}")
+            st.write(f"{i}. {friendly_reason(r)}")
         st.caption(f"Model probability: {result['probability']} • Model: Logistic Regression, Findex 2025 Nigeria (1000 people)")
     except FileNotFoundError:
         st.error("Model not found. Run first: py -m src.train --country nigeria --target account --data data/nigeria/Findex_Microdata_2025_updateNigeria.csv")
