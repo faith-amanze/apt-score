@@ -20,9 +20,32 @@ def predict_with_reasons(country, row_dict):
     try:
         clf = model.named_steps["clf"]
         coefs = clf.coef_[0]
-        contribs = sorted(zip(features, coefs), key=lambda x: abs(x[1]), reverse=True)
-        for feat, coef in contribs[:3]:
-            direction = "helps" if coef > 0 else "lowers"
+
+        # Contribution = coefficient * what THIS user entered
+        # If user said No / 0, contribution = 0, so it can never show up as a reason
+        contribs = []
+        for feat, coef in zip(features, coefs):
+            val = row_dict.get(feat, 0)
+            # Scale continuous features so age doesn't dominate
+            if feat == "age":
+                scaled_val = val / 50.0
+            elif feat in ("educ", "inc_q", "urbanicity"):
+                scaled_val = val / 2.0
+            else:
+                # binary features: 0 or 1
+                scaled_val = float(val)
+            contrib = coef * scaled_val
+            contribs.append((feat, coef, contrib))
+
+        # Sort by actual contribution for THIS person, biggest first
+        contribs = sorted(contribs, key=lambda x: x[2], reverse=True)
+        for feat, coef, contrib in contribs[:3]:
+            # Only show it as "helps" if it actually pushed THIS score up
+            # If contrib is <= 0, it didn't help this person
+            if contrib > 0:
+                direction = "helps"
+            else:
+                direction = "lowers"
             reasons.append(f"{feat.replace('_',' ')} {direction} your score")
     except Exception:
         reasons = ["Your behaviour history", "Your digital payments", "Your savings pattern"]
