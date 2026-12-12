@@ -30,7 +30,11 @@ def predict_with_reasons(country, row_dict):
             if feat == "age":
                 scaled_val = val / 50.0
             elif feat in ("educ", "inc_q", "urbanicity"):
-                scaled_val = val / 2.0
+                # 1 is the lowest level = baseline 0
+                # Rural=1 -> 0, Urban=2 -> 1
+                # Poorest=1 -> 0, Richest=5 -> 4
+                # No formal=1 -> 0, University=4 -> 3
+                scaled_val = (val - 1) / 2.0
             else:
                 # binary features: 0 or 1
                 scaled_val = float(val)
